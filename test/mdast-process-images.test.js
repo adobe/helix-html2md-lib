@@ -45,6 +45,7 @@ describe('mdast-process-images Tests', () => {
       }
       return { uri: url };
     },
+    getUploadedImages: () => [],
   };
 
   const baseUrl = 'https://example.com';
@@ -125,11 +126,12 @@ describe('mdast-process-images Tests', () => {
       ],
     };
 
-    await processImages(mockLog, tree, mockMediaHandler, baseUrl);
+    const media = await processImages(mockLog, tree, mockMediaHandler, baseUrl);
 
     // Verify the URL is set to about:error
     assert.strictEqual(tree.children[0].children[0].url, 'about:error');
     assert.strictEqual(tree.children[0].children[1].url, 'about:error');
+    assert.deepStrictEqual(media, []);
   });
 
   it('handles 1 large image', async () => {
