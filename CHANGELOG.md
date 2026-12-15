@@ -1,3 +1,10 @@
+## [2.2.6](https://github.com/adobe/helix-html2md-lib/compare/v2.2.5...v2.2.6) (2026-12-15)
+
+
+### Bug Fixes
+
+* update HTML conversion ([#111](https://github.com/adobe/helix-html2md-lib/issues/111)) ([4ab0687](https://github.com/adobe/helix-html2md-lib/commit/4ab0687090456a8060511f836cec8fb5c90abc97))
+
 ## [2.2.5](https://github.com/adobe/helix-html2md-lib/compare/v2.2.4...v2.2.5) (2026-11-13)
 
 
