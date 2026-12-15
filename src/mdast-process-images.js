@@ -18,6 +18,51 @@ export class TooManyImagesError extends Error {
 }
 
 /**
+ * Returns the media entry of an image url that is not uploaded by the media handler, or
+ * `null` if the url is not an http or relative url.
+ * @param {string} url
+ * @returns {object|null}
+ */
+function toMediaEntry(url) {
+  if (!url || (url.indexOf(':') >= 0 && !url.startsWith('/') && !/^https?:\/\//i.test(url))) {
+    return null;
+  }
+  const entry = { uri: url };
+  const [path, fragment] = url.split('#');
+  const match = path.split('?')[0].match(/\/media_([0-9a-f]+)\.[0-9a-z]+$/);
+  if (match) {
+    [, entry.hash] = match;
+    const params = new URLSearchParams(fragment);
+    if (params.has('width') && params.has('height')) {
+      entry.width = params.get('width');
+      entry.height = params.get('height');
+    }
+  }
+  entry.uploaded = false;
+  return entry;
+}
+
+/**
+ * Returns the media of all images in the tree, once per hash or url.
+ * @param {object} tree
+ * @param {Map<string, object>} tracked images from the media handler by hash
+ * @returns {object[]}
+ */
+function collectMedia(tree, tracked) {
+  const media = new Map();
+  visit(tree, 'image', (node) => {
+    const entry = toMediaEntry(node.url);
+    if (entry) {
+      const key = entry.hash ?? entry.uri;
+      if (!media.has(key)) {
+        media.set(key, tracked.get(key) ?? entry);
+      }
+    }
+  });
+  return Array.from(media.values());
+}
+
+/**
  * Process images
  * @param {Console} log
  * @param {object} tree
@@ -25,6 +70,7 @@ export class TooManyImagesError extends Error {
  * @param {string} baseUrl
  * @param {function(string):boolean} imageFilter returns true if the image should be processed
  * @param maxImages
+ * @returns {Promise<object[]>} the media of all images in the tree
  */
 export async function processImages(
   log,
@@ -35,7 +81,7 @@ export async function processImages(
   maxImages = 200,
 ) {
   if (!mediaHandler) {
-    return;
+    return collectMedia(tree, new Map());
   }
   // gather all image nodes
   const images = new Map();
@@ -79,9 +125,13 @@ export async function processImages(
 
   // upload regular images
   const errorImages = [];
+  const blobs = new Map();
   await processQueue(images.entries(), async ([url, nodes]) => {
     try {
       const blob = await mediaHandler.getBlob(url, baseUrl);
+      if (blob?.hash) {
+        blobs.set(blob.hash, blobs.get(blob.hash) || blob.uploaded);
+      }
       // eslint-disable-next-line no-param-reassign
       url = blob?.uri || 'about:error';
       /* c8 ignore next 9 */
@@ -108,4 +158,14 @@ export async function processImages(
   if (errorImages.length > 0) {
     throw new ImageUploadError('One or more images failed uploading.', errorImages);
   }
+
+  // the media handler tracks each hash once per instance, and blobs from its cache keep the
+  // `uploaded` flag of their first transfer: report an upload only if both agree.
+  const tracked = new Map();
+  for (const image of mediaHandler.getUploadedImages()) {
+    if (blobs.has(image.hash)) {
+      tracked.set(image.hash, { ...image, uploaded: image.uploaded && blobs.get(image.hash) });
+    }
+  }
+  return collectMedia(tree, tracked);
 }
