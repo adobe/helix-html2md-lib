@@ -194,15 +194,115 @@ describe('html2md Tests', () => {
     ]);
   });
 
-  it('lists every image of the markdown in media', async () => {
+  it('lists the media of a document with media bus images without a media handler', async () => {
     const html = await readFile(resolve(__testdir, 'fixtures', 'media-bus.html'), 'utf-8');
-    const { md, media } = await html2md(html, { log: console, url: 'media-bus' });
-    const urls = md.match(/^\[image\d+\]: .*$/gm).map((line) => line.replace(/^\[image\d+\]: /, '').replaceAll('\\&', '&'));
-    const keys = media.map((image) => image.hash ?? image.uri);
-    assert.deepStrictEqual(
-      new Set(urls.map((url) => keys.find((key) => url.includes(`/media_${key}.`)) ?? url)),
-      new Set(keys),
-    );
+    const { media } = await html2md(html, { log: console, url: 'media-bus' });
+    assert.deepStrictEqual(media, [
+      {
+        uri: './media_1abc.jpg#width=800&height=600',
+        hash: '1abc',
+        width: '800',
+        height: '600',
+        uploaded: false,
+      },
+      { uri: './media_1def.png', hash: '1def', uploaded: false },
+      { uri: 'https://main--site--org.aem.page/media_1fed.png?width=750&format=png', hash: '1fed', uploaded: false },
+      { uri: 'https://example.com/adobe/assets/urn:aaid:aem:1234', uploaded: false },
+      { uri: 'https://images.dummy.com/300.png', uploaded: false },
+      {
+        uri: './media_1cab.png#width=100&height=100',
+        hash: '1cab',
+        width: '100',
+        height: '100',
+        uploaded: false,
+      },
+      {
+        uri: './media_1bad.jpg#width=1200&height=630',
+        hash: '1bad',
+        width: '1200',
+        height: '630',
+        uploaded: false,
+      },
+    ]);
+  });
+
+  it('lists an uploaded image with the url of its first media bus reference', async () => {
+    nock('https://images.dummy.com')
+      .get('/300.png')
+      .replyWithFile(200, resolve(__testdir, 'fixtures', '300.png'), {
+        'content-type': 'image/png',
+      });
+    const mediaHandler = new MediaHandler({
+      storageBucket: createStorageBucket(),
+      owner: 'org',
+      repo: 'site',
+      ref: 'main',
+      contentBusId: 'media-first-ref',
+      log: console,
+      noCache: true,
+      relativeMediaUri: true,
+    });
+    const html = '<html><body><main><div>'
+      + '<img src="./media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=100&amp;height=100">'
+      + '<img src="https://images.dummy.com/300.png">'
+      + '</div></main></body></html>';
+    const { media } = await html2md(html, { log: console, url: 'first-ref', mediaHandler });
+    assert.deepStrictEqual(media, [{
+      uri: './media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=100&height=100',
+      hash: '1c2e2c6c049ccf4b583431e14919687f3a39cc227',
+      contentType: 'image/png',
+      width: '100',
+      height: '100',
+      originalUri: 'https://images.dummy.com/300.png',
+      uploaded: true,
+    }]);
+  });
+
+  it('lists an uploaded image with its size when its first media bus reference has none', async () => {
+    nock('https://images.dummy.com')
+      .get('/300.png')
+      .replyWithFile(200, resolve(__testdir, 'fixtures', '300.png'), {
+        'content-type': 'image/png',
+      });
+    const mediaHandler = new MediaHandler({
+      storageBucket: createStorageBucket(),
+      owner: 'org',
+      repo: 'site',
+      ref: 'main',
+      contentBusId: 'media-first-ref-no-size',
+      log: console,
+      noCache: true,
+      relativeMediaUri: true,
+    });
+    const html = '<html><body><main><div>'
+      + '<img src="./media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png">'
+      + '<img src="https://images.dummy.com/300.png">'
+      + '</div></main></body></html>';
+    const { media } = await html2md(html, { log: console, url: 'first-ref-no-size', mediaHandler });
+    assert.deepStrictEqual(media, [{
+      uri: './media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png',
+      hash: '1c2e2c6c049ccf4b583431e14919687f3a39cc227',
+      contentType: 'image/png',
+      width: '300',
+      height: '300',
+      originalUri: 'https://images.dummy.com/300.png',
+      uploaded: true,
+    }]);
+  });
+
+  it('lists media bus references without a leading ./ by hash', async () => {
+    const html = '<html><body><main><div>'
+      + '<img src="media_1abc.png#width=10&amp;height=20">'
+      + '<img src="./media_1abc.png#width=30&amp;height=40">'
+      + '</div></main></body></html>';
+    const { media } = await html2md(html, { log: console, url: 'bare-ref' });
+    assert.deepStrictEqual(media, [{
+      uri: 'media_1abc.png#width=10&height=20',
+      hash: '1abc',
+      width: '10',
+      height: '20',
+      uploaded: false,
+    }]);
   });
 
   it('lists only the images of each document when the media handler is reused', async () => {
