@@ -29,7 +29,7 @@ function toMediaEntry(url) {
   }
   const entry = { uri: url };
   const [path, fragment] = url.split('#');
-  const match = path.split('?')[0].match(/\/media_([0-9a-f]+)\.[0-9a-z]+$/);
+  const match = path.split('?')[0].match(/(?:^|\/)media_([0-9a-f]+)\.[0-9a-z]+$/);
   if (match) {
     [, entry.hash] = match;
     const params = new URLSearchParams(fragment);
@@ -43,7 +43,8 @@ function toMediaEntry(url) {
 }
 
 /**
- * Returns the media of all images in the tree, once per hash or url.
+ * Returns the media of all images in the tree, once per hash or url. The first image of a hash
+ * gives its `uri`, `width` and `height`, the media handler the other fields.
  * @param {object} tree
  * @param {Map<string, object>} tracked images from the media handler by hash
  * @returns {object[]}
@@ -55,7 +56,8 @@ function collectMedia(tree, tracked) {
     if (entry) {
       const key = entry.hash ?? entry.uri;
       if (!media.has(key)) {
-        media.set(key, tracked.get(key) ?? entry);
+        const image = tracked.get(key);
+        media.set(key, { ...image, ...entry, uploaded: image?.uploaded ?? false });
       }
     }
   });
