@@ -127,13 +127,9 @@ export async function processImages(
 
   // upload regular images
   const errorImages = [];
-  const blobs = new Map();
   await processQueue(images.entries(), async ([url, nodes]) => {
     try {
       const blob = await mediaHandler.getBlob(url, baseUrl);
-      if (blob?.hash) {
-        blobs.set(blob.hash, blobs.get(blob.hash) || blob.uploaded);
-      }
       // eslint-disable-next-line no-param-reassign
       url = blob?.uri || 'about:error';
       /* c8 ignore next 9 */
@@ -161,13 +157,6 @@ export async function processImages(
     throw new ImageUploadError('One or more images failed uploading.', errorImages);
   }
 
-  // the media handler tracks each hash once per instance, and blobs from its cache keep the
-  // `uploaded` flag of their first transfer: report an upload only if both agree.
-  const tracked = new Map();
-  for (const image of mediaHandler.getUploadedImages()) {
-    if (blobs.has(image.hash)) {
-      tracked.set(image.hash, { ...image, uploaded: image.uploaded && blobs.get(image.hash) });
-    }
-  }
+  const tracked = new Map(mediaHandler.getUploadedImages().map((image) => [image.hash, image]));
   return collectMedia(tree, tracked);
 }
