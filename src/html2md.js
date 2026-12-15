@@ -341,9 +341,11 @@ export function imageFilterFromPrefixes(prefixes) {
  * @param {boolean} [opts.unspreadLists] - Whether to unspread lists in the output markdown.
  * @param {number} [opts.maxMetadataSize] - Optional maximum size of metadata fields.
  * @returns {Promise<{md: string, media: object[]}>} The resulting Markdown string and the media
- * of its images, once per hash or url: `{ uri, hash, contentType, width, height, originalUri,
- * uploaded }` as tracked by the media handler for images it copied to the media bus, otherwise
- * `{ uri, uploaded: false }` with `hash`, `width` and `height` read from media bus urls.
+ * of its http(s) and relative image urls, once per hash or url (`data:` or `about:` urls are not
+ * listed): `{ uri, hash, contentType, width, height, originalUri, uploaded }` as tracked by the
+ * media handler for images it copied to the media bus, otherwise `{ uri, uploaded: false }` with
+ * `hash`, `width` and `height` read from media bus urls. `uri`, `width` and `height` come from
+ * the first image of a hash.
  */
 export async function html2md(html, opts) {
   const { log, url, mediaHandler } = opts;

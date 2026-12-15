@@ -18,9 +18,11 @@ import { html2md } from '@adobe/helix-html2md';
 const { md, media } = await html2md(html, { log, url, mediaHandler });
 ```
 
-`md` is the Markdown. `media` lists each image of `md` once, media bus images by hash and all others by url:
+`md` is the Markdown. `media` lists the http(s) and relative image urls of `md`, media bus images once per hash and all others once per url. Images with other urls, like `data:` or `about:`, are not listed.
 
 - images the `mediaHandler` copied to the media bus: `{ uri, hash, contentType, width, height, originalUri, uploaded }` as the media handler tracks them. `uploaded` is `false` if the image was already in the media bus.
 - all other images: `{ uri, uploaded: false }`, with `hash`, `width` and `height` if `uri` is a media bus url like `./media_<hash>.png#width=800&height=600`.
+
+`uri`, `width` and `height` come from the first image of a hash in `md`.
 
 A document without `<main>` returns `{ md: '', media: [] }`.
