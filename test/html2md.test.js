@@ -115,6 +115,14 @@ describe('html2md Tests', () => {
     await test('json-ld');
   });
 
+  it('keeps escaped angle brackets in JSON-LD metadata', async () => {
+    const html = '<html><head><script type="application/ld+json">{"x":"\\u003c/script\\u003e"}</script></head><body><main><div><h1>Title</h1></div></main></body></html>';
+    const markdown = await html2md(html, { log: console, url: 'json-ld' });
+
+    assert.ok(markdown.includes('\\u003c'));
+    assert.ok(!markdown.includes('</script>'));
+  });
+
   it('convert a document with a large json-ld script tags correctly', async () => {
     await test('json-ld-too-large', { maxMetadataSize: 256_000 });
   });
