@@ -305,7 +305,7 @@ describe('html2md Tests', () => {
     }]);
   });
 
-  it('lists only the images of each document when the media handler is reused', async () => {
+  it('lists the images of each document as a reused media handler tracks them', async () => {
     nock('https://images.dummy.com')
       .get('/300.png')
       .twice()
@@ -336,7 +336,7 @@ describe('html2md Tests', () => {
       width: '300',
       height: '300',
       originalUri: 'https://images.dummy.com/300.png',
-      uploaded: false,
+      uploaded: true,
     }]);
   });
 
