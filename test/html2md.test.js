@@ -240,3 +240,202 @@ describe('className to block type tests', () => {
     assert.strictEqual(classNameToBlockType(['foo-bar', 'super-wide', 'dark-green']), 'Foo Bar (super wide, dark green)');
   });
 });
+
+describe('data-asset-src preservation tests', () => {
+  it('preserves data-asset-src on img, picture>img, interned, and external images', async () => {
+    const mediaHash = '1234567890abcdef1234567890abcdef12345678';
+    const internedHash = 'abcdef1234567890abcdef1234567890abcdef12';
+    const html = '<html><body><main><div>'
+      + `<p><img src="./media_${mediaHash}.webp#width=800&amp;height=600" alt="already interned" `
+      + 'data-asset-src="urn:aaid:aem:already-interned"></p>'
+      + '<p><picture><img src="https://source.example.com/hero.jpg" alt="uploaded" '
+      + 'data-asset-src="urn:aaid:aem:uploaded-hero"></picture></p>'
+      + '<p><picture><img src="https://delivery.adobeaemcloud.com/adobe/assets/urn:aaid:aem:ext/as/banner.avif" '
+      + 'alt="external" data-asset-src="https://assets.example.com/banner (1).avif?q=80#crop=1"></picture></p>'
+      + '<p><img src="https://source.example.com/broken.jpg" alt="broken" '
+      + 'data-asset-src="urn:aaid:aem:broken"></p>'
+      + '<p><img src="about:error" alt="errored" data-asset-src="urn:aaid:aem:errored"></p>'
+      + '</div></main></body></html>';
+
+    const processedUrls = [];
+    const mediaHandler = {
+      getBlob: async (url) => {
+        processedUrls.push(url);
+        if (url === 'https://source.example.com/broken.jpg') {
+          return null;
+        }
+        return { uri: `./media_${internedHash}.webp#width=1200&height=800` };
+      },
+    };
+
+    const md = await html2md(html, {
+      log: console,
+      url: 'https://api.aem.live/org/sites/site/source/doc.html',
+      mediaHandler,
+      imageFilter: (u) => !u.startsWith('https://delivery.adobeaemcloud.com/'),
+    });
+
+    // mediaHandler must receive clean source URLs without #asset-src=...
+    assert.deepStrictEqual(processedUrls, [
+      'https://source.example.com/hero.jpg',
+      'https://source.example.com/broken.jpg',
+    ]);
+
+    const expected = [
+      '![already interned][image0]',
+      '',
+      '![uploaded][image1]',
+      '',
+      '![external][image2]',
+      '',
+      '![broken][image3]',
+      '',
+      '![errored][image3]',
+      '',
+      `[image0]: ./media_${mediaHash}.webp#width=800\\&height=600\\&asset-src=urn%3Aaaid%3Aaem%3Aalready-interned`,
+      '',
+      `[image1]: ./media_${internedHash}.webp#width=1200\\&height=800\\&asset-src=urn%3Aaaid%3Aaem%3Auploaded-hero`,
+      '',
+      '[image2]: https://delivery.adobeaemcloud.com/adobe/assets/urn:aaid:aem:ext/as/banner.avif'
+      + '#asset-src=https%3A%2F%2Fassets.example.com%2Fbanner%20\\(1\\).avif%3Fq%3D80%23crop%3D1',
+      '',
+      '[image3]: about:error',
+    ].join('\n');
+
+    assert.strictEqual(md.trim(), expected);
+  });
+
+  it('ignores empty image src and non-interned images preserve data-asset-src without mediaHandler', async () => {
+    const html = '<html><body><main><div>'
+      + '<p><img src="" alt="empty" data-asset-src="urn:aaid:aem:empty"></p>'
+      + '<p><img src="https://example.com/img.png" alt="plain" '
+      + 'data-asset-src=\'{"repo":"aem","path":"/dam/hero (1).png"}\'></p>'
+      + '</div></main></body></html>';
+
+    const md = await html2md(html, {
+      log: console,
+      url: 'https://example.com/doc.html',
+    });
+
+    const expected = [
+      '![empty][image0]',
+      '',
+      '![plain][image1]',
+      '',
+      '[image0]: <>',
+      '',
+      '[image1]: https://example.com/img.png#asset-src=%7B%22repo%22%3A%22aem%22%2C'
+      + '%22path%22%3A%22%2Fdam%2Fhero%20\\(1\\).png%22%7D',
+    ].join('\n');
+
+    assert.strictEqual(md.trim(), expected);
+  });
+
+  it('deduplicates mediaHandler uploads while keeping distinct data-asset-src values', async () => {
+    const html = '<html><body><main><div>'
+      + '<p><img src="https://source.example.com/shared.png" alt="first" data-asset-src="urn:aaid:aem:one"></p>'
+      + '<p><img src="https://source.example.com/shared.png" alt="second" data-asset-src="urn:aaid:aem:two"></p>'
+      + '<p><img src="https://source.example.com/shared.png" alt="third" data-asset-src="urn:aaid:aem:one"></p>'
+      + '</div></main></body></html>';
+
+    const processedUrls = [];
+    const mediaHandler = {
+      getBlob: async (url) => {
+        processedUrls.push(url);
+        return { uri: './media_shared.png#width=400&height=300' };
+      },
+    };
+
+    const md = await html2md(html, {
+      log: console,
+      url: 'https://example.com/doc.html',
+      mediaHandler,
+    });
+
+    assert.deepStrictEqual(processedUrls, ['https://source.example.com/shared.png']);
+    const expected = [
+      '![first][image0]',
+      '',
+      '![second][image1]',
+      '',
+      '![third][image0]',
+      '',
+      '[image0]: ./media_shared.png#width=400\\&height=300\\&asset-src=urn%3Aaaid%3Aaem%3Aone',
+      '',
+      '[image1]: ./media_shared.png#width=400\\&height=300\\&asset-src=urn%3Aaaid%3Aaem%3Atwo',
+    ].join('\n');
+
+    assert.strictEqual(md.trim(), expected);
+  });
+
+  it('preserves data-asset-src on links with no fragment, key=val, bare anchor, and opaque values', async () => {
+    const jsonDescriptor = '{"repo":"author.adobeaemcloud.com","path":"/content/dam/doc (final).pdf"}';
+    const html = '<html><body><main><div>'
+      + '<p><a href="https://example.com/guide.pdf" data-asset-src="urn:aaid:aem:pdf-1">Guide</a></p>'
+      + '<p><a href="https://example.com/guide.pdf#page=2" '
+      + 'data-asset-src="https://assets.example.com/guide (v2).pdf?dl=1&amp;ref=a#p=2">Page 2</a></p>'
+      + `<p><a href="https://example.com/page#section-1" data-asset-src='${jsonDescriptor}'>Section 1</a></p>`
+      + '<p><a href="https://example.com/doc.pdf#page=3&amp;asset-src=stale" '
+      + 'data-asset-src="urn:aaid:aem:fresh">Replaced</a></p>'
+      + '<p><a href="#" data-asset-src="urn:aaid:aem:top">Top</a></p>'
+      + '<p><a href="https://example.com/wrapper" data-asset-src="urn:aaid:aem:link">'
+      + '<picture><img src="https://example.com/thumb.png" alt="thumb" '
+      + 'data-asset-src="urn:aaid:aem:img"></picture></a></p>'
+      + '<p><a data-asset-src="urn:aaid:aem:no-href">No Href</a></p>'
+      + '</div></main></body></html>';
+
+    const md = await html2md(html, {
+      log: console,
+      url: 'https://example.com/doc.html',
+    });
+
+    const expected = [
+      '[Guide](https://example.com/guide.pdf#asset-src=urn%3Aaaid%3Aaem%3Apdf-1)',
+      '',
+      '[Page 2](https://example.com/guide.pdf#page=2\\&asset-src='
+      + 'https%3A%2F%2Fassets.example.com%2Fguide%20\\(v2\\).pdf%3Fdl%3D1%26ref%3Da%23p%3D2)',
+      '',
+      '[Section 1](https://example.com/page#section-1\\&asset-src='
+      + '%7B%22repo%22%3A%22author.adobeaemcloud.com%22%2C'
+      + '%22path%22%3A%22%2Fcontent%2Fdam%2Fdoc%20\\(final\\).pdf%22%7D)',
+      '',
+      '[Replaced](https://example.com/doc.pdf#page=3\\&asset-src=urn%3Aaaid%3Aaem%3Afresh)',
+      '',
+      '[Top](#\\&asset-src=urn%3Aaaid%3Aaem%3Atop)',
+      '',
+      '[![thumb][image0]](https://example.com/wrapper#asset-src=urn%3Aaaid%3Aaem%3Alink)',
+      '',
+      '[No Href]()',
+      '',
+      '[image0]: https://example.com/thumb.png#asset-src=urn%3Aaaid%3Aaem%3Aimg',
+    ].join('\n');
+
+    assert.strictEqual(md.trim(), expected);
+  });
+
+  it('produces byte-for-byte identical output when data-asset-src is absent or blank', async () => {
+    const baselineHtml = '<html><body><main><div>'
+      + '<p><picture><img src="./media_1234.webp#width=800&amp;height=600" alt="pic"></picture></p>'
+      + '<p><a href="https://example.com/page#section-1">Link</a></p>'
+      + '<p><a href="https://example.com/doc.pdf">https://example.com/doc.pdf</a></p>'
+      + '</div></main></body></html>';
+
+    const blankAttrHtml = '<html><body><main><div>'
+      + '<p><picture><img src="./media_1234.webp#width=800&amp;height=600" alt="pic" '
+      + 'data-asset-src="   "></picture></p>'
+      + '<p><a href="https://example.com/page#section-1" data-asset-src="">Link</a></p>'
+      + '<p><a href="https://example.com/doc.pdf" data-asset-src>https://example.com/doc.pdf</a></p>'
+      + '</div></main></body></html>';
+
+    const baselineMd = await html2md(baselineHtml, {
+      log: console,
+      url: 'https://example.com/doc.html',
+    });
+    const blankAttrMd = await html2md(blankAttrHtml, {
+      log: console,
+      url: 'https://example.com/doc.html',
+    });
+
+    assert.strictEqual(blankAttrMd, baselineMd);
+  });
+});

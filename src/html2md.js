@@ -13,7 +13,7 @@
 import { unified } from 'unified';
 import stringify from 'remark-stringify';
 import parse from 'rehype-parse';
-import { toMdast } from 'hast-util-to-mdast';
+import { defaultHandlers, toMdast } from 'hast-util-to-mdast';
 import { toString } from 'hast-util-to-string';
 import { select, selectAll } from 'hast-util-select';
 import gfm from 'remark-gfm';
@@ -315,6 +315,46 @@ function cleanupFormats(tree) {
   });
 }
 
+const ASSET_SRC_PARAM = 'asset-src';
+
+function appendAssetSrc(url, assetSrc) {
+  if (typeof url !== 'string' || !url.trim() || url === 'about:error') {
+    return url;
+  }
+  const param = `${ASSET_SRC_PARAM}=${encodeURIComponent(assetSrc)}`;
+  const hashIdx = url.indexOf('#');
+  if (hashIdx < 0) {
+    return `${url}#${param}`;
+  }
+  const parts = url.slice(hashIdx + 1).split('&')
+    .filter((p) => !p.startsWith(`${ASSET_SRC_PARAM}=`));
+  parts.push(param);
+  return `${url.slice(0, hashIdx)}#${parts.join('&')}`;
+}
+
+function captureAssetSrc(handler) {
+  return (state, node, parent) => {
+    const result = handler(state, node, parent);
+    const { dataAssetSrc } = node.properties;
+    if (typeof dataAssetSrc === 'string' && dataAssetSrc.trim()) {
+      result.assetSrc = dataAssetSrc;
+    }
+    return result;
+  };
+}
+
+function applyAssetSrc(tree) {
+  visit(tree, (node) => {
+    if (node.assetSrc) {
+      // eslint-disable-next-line no-param-reassign
+      node.url = appendAssetSrc(node.url, node.assetSrc);
+      // eslint-disable-next-line no-param-reassign
+      delete node.assetSrc;
+    }
+    return CONTINUE;
+  });
+}
+
 /**
  * Creates an imageFilter function from a URL prefix or array of prefixes.
  * Images whose URL starts with any of the given prefixes will be skipped (filter returns false).
@@ -366,6 +406,8 @@ export async function html2md(html, opts) {
       sub: handleFormat('subscript'),
       sup: handleFormat('superscript'),
       u: handleFormat('underline'),
+      img: captureAssetSrc(defaultHandlers.img),
+      a: captureAssetSrc(defaultHandlers.a),
     },
   });
 
@@ -377,6 +419,7 @@ export async function html2md(html, opts) {
     imageFilter = imageFilterFromPrefixes(opts.externalImageUrlPrefixes);
   }
   await processImages(log, mdast, mediaHandler, url, imageFilter, opts.maxImages);
+  applyAssetSrc(mdast);
   imageReferences(mdast);
   sanitizeHeading(mdast);
   sanitizeTextAndFormats(mdast);
