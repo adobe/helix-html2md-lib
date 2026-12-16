@@ -1,3 +1,10 @@
+## [2.2.7](https://github.com/adobe/helix-html2md-lib/compare/v2.2.6...v2.2.7) (2026-12-16)
+
+
+### Bug Fixes
+
+* replace unsafe link and image urls during conversion ([#99](https://github.com/adobe/helix-html2md-lib/issues/99)) ([d1bfbb8](https://github.com/adobe/helix-html2md-lib/commit/d1bfbb8bc6c9d52ebce874c9375f3278572c2596))
+
 ## [2.2.6](https://github.com/adobe/helix-html2md-lib/compare/v2.2.5...v2.2.6) (2026-12-15)
 
 
