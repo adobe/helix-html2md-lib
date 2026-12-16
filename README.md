@@ -26,3 +26,16 @@ const { md, media } = await html2md(html, { log, url, mediaHandler });
 `uri`, `width` and `height` come from the first image of a hash in `md`.
 
 A document without `<main>` returns `{ md: '', media: [] }`.
+
+## Security
+
+URLs are sanitized during conversion. They are checked with the standard WHATWG `URL` parser, the same one browsers use. Unsafe URLs, and URLs the parser rejects as invalid, are replaced with `about:error`, the same marker used for images that fail to upload.
+
+- Links and `hreflang` URLs: only relative URLs (paths, `?query`, `#fragment`) and these well-known schemes are kept:
+  - web and file transfer: `http`, `https`, `ftp`, `sftp`
+  - communication: `mailto`, `tel`, `sms`, `callto`, `facetime`, `facetime-audio`, `sip`, `sips`, `xmpp`, `skype`, `whatsapp`, `tg`, `viber`, `msteams`, `zoommtg`, `zoomus`, `slack`
+  - other: `webcal`, `geo`, `maps`, `market`, `itms-apps`, `spotify`
+- URL-valued metadata (`canonical`, `og:url`, `twitter:url`, `og:video`, `og:video:url`, `og:video:secure_url`, `og:audio`, `og:audio:url`, `og:audio:secure_url`, `twitter:player`, `og:see_also`) is checked like links.
+- Images: only relative URLs and the `http`, `https`, `data` and `about` schemes are kept.
+
+Everything else is replaced, e.g. `javascript:`, `vbscript:`, `file:`, `blob:`, and app-launching schemes such as `intent:`, `itms-services:`, `ms-msdt:`, `search-ms:` and `ms-word:`.
