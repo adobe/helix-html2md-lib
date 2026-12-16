@@ -117,7 +117,7 @@ export async function processImages(
   const media = new Map(mediaHandler.getUploadedImages().map((image) => [image.hash, image]));
   for (const uri of mediaBusRefs) {
     const [hash] = uri.slice('./media_'.length).split(/[.?#]/);
-    if (!media.has(hash)) {
+    if (hash && !media.has(hash)) {
       const { width, height } = Object.fromEntries(new URLSearchParams(uri.split('#')[1]));
       media.set(hash, {
         uri, hash, ...(width && height && { width, height }), uploaded: false,

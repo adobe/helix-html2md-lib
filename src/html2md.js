@@ -355,8 +355,8 @@ export function imageFilterFromPrefixes(prefixes) {
  * @returns {Promise<{md: string, media: object[]}>} The resulting Markdown string and its media
  * bus images, once per hash: the images `mediaHandler.getUploadedImages()` returns, then the
  * `./media_` references of the Markdown the media handler doesn't track, as
- * `{ uri, hash, width, height, uploaded: false }` (`width` and `height` only if the url has both).
- * Without a media handler, `media` is empty.
+ * `{ uri, hash, width, height, uploaded: false }` (`width` and `height` only if the url
+ * fragment has both). Without a media handler, `media` is empty.
  */
 export async function html2md(html, opts) {
   const { log, url, mediaHandler } = opts;
