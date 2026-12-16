@@ -25,12 +25,11 @@ import {
 } from '@adobe/helix-markdown-support';
 import { remarkMatter } from '@adobe/helix-markdown-support/matter';
 import remarkGridTable from '@adobe/remark-gridtables';
+import { isSafeUrl, URL_META } from '@adobe/helix-shared-utils';
 import { CONTINUE, visit } from 'unist-util-visit';
 import { processImages } from './mdast-process-images.js';
 import { processIcons } from './hast-process-icons.js';
-import {
-  isSafeUrl, sanitizeUrls, UNSAFE_URL_REPLACEMENT, URL_META,
-} from './mdast-sanitize-urls.js';
+import { sanitizeUrls, UNSAFE_URL_REPLACEMENT } from './mdast-sanitize-urls.js';
 import {
   TYPE_GRID_TABLE,
   TYPE_GT_BODY,
