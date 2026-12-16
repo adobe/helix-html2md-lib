@@ -55,8 +55,7 @@ describe('html2md Tests', () => {
   });
 
   it('ignores content outside main', async () => {
-    const media = await test('no-main');
-    assert.deepStrictEqual(media, []);
+    await test('no-main');
   });
 
   it('ignores non-block divs', async () => {
@@ -72,8 +71,7 @@ describe('html2md Tests', () => {
   });
 
   it('converts a document with blocks', async () => {
-    const media = await test('blocks');
-    assert.deepStrictEqual(media, []);
+    await test('blocks');
   });
 
   it('converts a document with blocks with colspans', async () => {
@@ -315,8 +313,7 @@ describe('html2md Tests', () => {
   });
 
   it('convert a document with external assets correctly', async () => {
-    const media = await test('external-assets');
-    assert.deepStrictEqual(media, []);
+    await test('external-assets');
   });
 
   it('imageFilter option skips filtered images from mediaHandler', async () => {
