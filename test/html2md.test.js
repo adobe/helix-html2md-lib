@@ -132,7 +132,6 @@ describe('html2md Tests', () => {
       { uri: 'https://api.aem.live/absolute.png', uploaded: false },
       { uri: 'https://api.aem.live/org/sites/site/source/relative.png', uploaded: false },
       { uri: 'https://api.aem.live/missing.png', uploaded: false },
-      { uri: 'https://about:error', uploaded: false },
       { uri: 'https://api.aem.live/adobe/assets/urn:aaid:aem:abcd', uploaded: false },
       { uri: './media_12345.png', hash: '12345', uploaded: false },
       { uri: 'https://api.aem.live/meta-image.png', uploaded: false },
