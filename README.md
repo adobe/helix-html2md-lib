@@ -18,14 +18,12 @@ import { html2md } from '@adobe/helix-html2md';
 const { md, media } = await html2md(html, { log, url, mediaHandler });
 ```
 
-`md` is the Markdown. `media` lists the http(s) and relative image urls of `md`, media bus images once per hash and all others once per url. Images with other urls, like `data:` or `about:`, are not listed.
+`md` is the Markdown. `media` lists the media bus images of `md`, once per hash:
 
-- images the `mediaHandler` copied to the media bus: `{ uri, hash, contentType, width, height, originalUri, uploaded }` as the media handler tracks them. `uploaded` is `false` if the image was already in the media bus.
-- all other images: `{ uri, uploaded: false }`, with `hash`, `width` and `height` if `uri` is a media bus url like `./media_<hash>.png#width=800&height=600`.
+- the images `mediaHandler.getUploadedImages()` returns: `{ uri, hash, contentType, width, height, originalUri, uploaded }`. `uploaded` is `false` if the image was already in the media bus.
+- media bus references in `md` that the media handler doesn't track, like `./media_<hash>.png#width=800&height=600`: `{ uri, hash, width, height, uploaded: false }`. `width` and `height` are only set if the url has both. `uri`, `width` and `height` come from the first reference of a hash.
 
-`uri`, `width` and `height` come from the first image of a hash in `md`.
-
-A document without `<main>` returns `{ md: '', media: [] }`.
+Without a `mediaHandler`, `media` is `[]`. A document without `<main>` returns `{ md: '', media: [] }`.
 
 ## Security
 

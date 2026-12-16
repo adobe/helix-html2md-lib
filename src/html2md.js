@@ -339,7 +339,7 @@ export function imageFilterFromPrefixes(prefixes) {
 }
 
 /**
- * Converts HTML content into Markdown and reports the images it contains.
+ * Converts HTML content into Markdown and lists its media bus images.
  *
  * @async
  * @param {string} html - The input HTML string to convert.
@@ -352,12 +352,11 @@ export function imageFilterFromPrefixes(prefixes) {
  * @param {number} [opts.maxImages] - Optional maximum number of images to process.
  * @param {boolean} [opts.unspreadLists] - Whether to unspread lists in the output markdown.
  * @param {number} [opts.maxMetadataSize] - Optional maximum size of metadata fields.
- * @returns {Promise<{md: string, media: object[]}>} The resulting Markdown string and the media
- * of its http(s) and relative image urls, once per hash or url (`data:` or `about:` urls are not
- * listed): `{ uri, hash, contentType, width, height, originalUri, uploaded }` as tracked by the
- * media handler for images it copied to the media bus, otherwise `{ uri, uploaded: false }` with
- * `hash`, `width` and `height` read from media bus urls. `uri`, `width` and `height` come from
- * the first image of a hash.
+ * @returns {Promise<{md: string, media: object[]}>} The resulting Markdown string and its media
+ * bus images, once per hash: the images `mediaHandler.getUploadedImages()` returns, then the
+ * `./media_` references of the Markdown the media handler doesn't track, as
+ * `{ uri, hash, width, height, uploaded: false }` (`width` and `height` only if the url has both).
+ * Without a media handler, `media` is empty.
  */
 export async function html2md(html, opts) {
   const { log, url, mediaHandler } = opts;

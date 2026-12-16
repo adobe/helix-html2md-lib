@@ -18,53 +18,6 @@ export class TooManyImagesError extends Error {
 }
 
 /**
- * Returns the media entry of an image url that is not uploaded by the media handler, or
- * `null` if the url is not an http or relative url.
- * @param {string} url
- * @returns {object|null}
- */
-function toMediaEntry(url) {
-  if (!url || (url.indexOf(':') >= 0 && !url.startsWith('/') && !/^https?:\/\//i.test(url))) {
-    return null;
-  }
-  const entry = { uri: url };
-  const [path, fragment] = url.split('#');
-  const match = path.split('?')[0].match(/(?:^|\/)media_([0-9a-f]+)\.[0-9a-z]+$/);
-  if (match) {
-    [, entry.hash] = match;
-    const params = new URLSearchParams(fragment);
-    if (params.has('width') && params.has('height')) {
-      entry.width = params.get('width');
-      entry.height = params.get('height');
-    }
-  }
-  entry.uploaded = false;
-  return entry;
-}
-
-/**
- * Returns the media of all images in the tree, once per hash or url. The first image of a hash
- * gives its `uri`, `width` and `height`, the media handler the other fields.
- * @param {object} tree
- * @param {Map<string, object>} tracked images from the media handler by hash
- * @returns {object[]}
- */
-function collectMedia(tree, tracked) {
-  const media = new Map();
-  visit(tree, 'image', (node) => {
-    const entry = toMediaEntry(node.url);
-    if (entry) {
-      const key = entry.hash ?? entry.uri;
-      if (!media.has(key)) {
-        const image = tracked.get(key);
-        media.set(key, { ...image, ...entry, uploaded: image?.uploaded ?? false });
-      }
-    }
-  });
-  return Array.from(media.values());
-}
-
-/**
  * Process images
  * @param {Console} log
  * @param {object} tree
@@ -72,7 +25,8 @@ function collectMedia(tree, tracked) {
  * @param {string} baseUrl
  * @param {function(string):boolean} imageFilter returns true if the image should be processed
  * @param maxImages
- * @returns {Promise<object[]>} the media of all images in the tree
+ * @returns {Promise<object[]>} the media bus images of the tree: the images the media handler
+ * tracks, then the media bus references it doesn't track, once per hash
  */
 export async function processImages(
   log,
@@ -83,10 +37,11 @@ export async function processImages(
   maxImages = 200,
 ) {
   if (!mediaHandler) {
-    return collectMedia(tree, new Map());
+    return [];
   }
   // gather all image nodes
   const images = new Map();
+  const mediaBusRefs = [];
 
   const register = (node) => {
     const { url = '' } = node;
@@ -116,6 +71,8 @@ export async function processImages(
         register(node);
       } else if (/^https?:\/\//i.test(url)) {
         register(node);
+      } else if (url.startsWith('./media_')) {
+        mediaBusRefs.push(url);
       }
     }
     return CONTINUE;
@@ -157,6 +114,15 @@ export async function processImages(
     throw new ImageUploadError('One or more images failed uploading.', errorImages);
   }
 
-  const tracked = new Map(mediaHandler.getUploadedImages().map((image) => [image.hash, image]));
-  return collectMedia(tree, tracked);
+  const media = new Map(mediaHandler.getUploadedImages().map((image) => [image.hash, image]));
+  for (const uri of mediaBusRefs) {
+    const [hash] = uri.slice('./media_'.length).split(/[.?#]/);
+    if (!media.has(hash)) {
+      const { width, height } = Object.fromEntries(new URLSearchParams(uri.split('#')[1]));
+      media.set(hash, {
+        uri, hash, ...(width && height && { width, height }), uploaded: false,
+      });
+    }
+  }
+  return Array.from(media.values());
 }
