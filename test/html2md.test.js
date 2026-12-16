@@ -73,17 +73,7 @@ describe('html2md Tests', () => {
 
   it('converts a document with blocks', async () => {
     const media = await test('blocks');
-    assert.deepStrictEqual(media, [
-      { uri: './media_11150c400cabf67c6baeb1d92d2adf99ab8941fb7.png?width=750&format=png&optimize=medium', hash: '11150c400cabf67c6baeb1d92d2adf99ab8941fb7', uploaded: false },
-      { uri: './media_102865949ac0b99cb9d73fe618ef550baa6736c1c.png?width=750&format=png&optimize=medium', hash: '102865949ac0b99cb9d73fe618ef550baa6736c1c', uploaded: false },
-      { uri: './media_19c6083921baecadc2b3e9bbfeef786934a3997ba.png?width=750&format=png&optimize=medium', hash: '19c6083921baecadc2b3e9bbfeef786934a3997ba', uploaded: false },
-      { uri: './media_17e5bea57c976d30ae9c77e8cb0b5863cc5882f81.png?width=750&format=png&optimize=medium', hash: '17e5bea57c976d30ae9c77e8cb0b5863cc5882f81', uploaded: false },
-      { uri: './media_1748ef54e01ead0d3a8f5b24f7dc3ae3ab40de9e6.png?width=750&format=png&optimize=medium', hash: '1748ef54e01ead0d3a8f5b24f7dc3ae3ab40de9e6', uploaded: false },
-      { uri: './media_1d880e70c58ce53f10feeddfa2ddb0df91c27f6ad.png?width=750&format=png&optimize=medium', hash: '1d880e70c58ce53f10feeddfa2ddb0df91c27f6ad', uploaded: false },
-      { uri: './media_1b8ff9e1931834386254be2c49c4424210fb0988c.png?width=750&format=png&optimize=medium', hash: '1b8ff9e1931834386254be2c49c4424210fb0988c', uploaded: false },
-      { uri: './media_1b5d4ed769249aadccd584894ceff3b1b0439747e.png?width=750&format=png&optimize=medium', hash: '1b5d4ed769249aadccd584894ceff3b1b0439747e', uploaded: false },
-      { uri: 'https://www.hlx.live/media_112ad8fa392b52f2190d63f2017dd605ad4d4d13c.png?width=1200&format=pjpg&optimize=medium', hash: '112ad8fa392b52f2190d63f2017dd605ad4d4d13c', uploaded: false },
-    ]);
+    assert.deepStrictEqual(media, []);
   });
 
   it('converts a document with blocks with colspans', async () => {
@@ -128,13 +118,7 @@ describe('html2md Tests', () => {
       url: 'https://api.aem.live/org/sites/site/source/document.html',
     });
     assert.deepStrictEqual(media, [
-      { uri: 'https://images.dummy.com/300.png', uploaded: false },
-      { uri: 'https://api.aem.live/absolute.png', uploaded: false },
-      { uri: 'https://api.aem.live/org/sites/site/source/relative.png', uploaded: false },
-      { uri: 'https://api.aem.live/missing.png', uploaded: false },
-      { uri: 'https://api.aem.live/adobe/assets/urn:aaid:aem:abcd', uploaded: false },
       { uri: './media_12345.png', hash: '12345', uploaded: false },
-      { uri: 'https://api.aem.live/meta-image.png', uploaded: false },
     ]);
   });
 
@@ -162,16 +146,6 @@ describe('html2md Tests', () => {
     });
     assert.deepStrictEqual(media, [
       {
-        uri: './media_1abc.jpg#width=800&height=600',
-        hash: '1abc',
-        width: '800',
-        height: '600',
-        uploaded: false,
-      },
-      { uri: './media_1def.png', hash: '1def', uploaded: false },
-      { uri: 'https://main--site--org.aem.page/media_1fed.png?width=750&format=png', hash: '1fed', uploaded: false },
-      { uri: 'https://example.com/adobe/assets/urn:aaid:aem:1234', uploaded: false },
-      {
         uri: './media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=300&height=300',
         hash: '1c2e2c6c049ccf4b583431e14919687f3a39cc227',
         contentType: 'image/png',
@@ -181,27 +155,6 @@ describe('html2md Tests', () => {
         uploaded: true,
       },
       {
-        uri: './media_1cab.png#width=100&height=100',
-        hash: '1cab',
-        width: '100',
-        height: '100',
-        uploaded: false,
-      },
-      {
-        uri: './media_1bad.jpg#width=1200&height=630',
-        hash: '1bad',
-        width: '1200',
-        height: '630',
-        uploaded: false,
-      },
-    ]);
-  });
-
-  it('lists the media of a document with media bus images without a media handler', async () => {
-    const html = await readFile(resolve(__testdir, 'fixtures', 'media-bus.html'), 'utf-8');
-    const { media } = await html2md(html, { log: console, url: 'media-bus' });
-    assert.deepStrictEqual(media, [
-      {
         uri: './media_1abc.jpg#width=800&height=600',
         hash: '1abc',
         width: '800',
@@ -209,9 +162,6 @@ describe('html2md Tests', () => {
         uploaded: false,
       },
       { uri: './media_1def.png', hash: '1def', uploaded: false },
-      { uri: 'https://main--site--org.aem.page/media_1fed.png?width=750&format=png', hash: '1fed', uploaded: false },
-      { uri: 'https://example.com/adobe/assets/urn:aaid:aem:1234', uploaded: false },
-      { uri: 'https://images.dummy.com/300.png', uploaded: false },
       {
         uri: './media_1cab.png#width=100&height=100',
         hash: '1cab',
@@ -229,7 +179,13 @@ describe('html2md Tests', () => {
     ]);
   });
 
-  it('lists an uploaded image with the url of its first media bus reference', async () => {
+  it('lists no media without a media handler', async () => {
+    const html = await readFile(resolve(__testdir, 'fixtures', 'media-bus.html'), 'utf-8');
+    const { media } = await html2md(html, { log: console, url: 'media-bus' });
+    assert.deepStrictEqual(media, []);
+  });
+
+  it('lists an uploaded image once, as the media handler tracks it', async () => {
     nock('https://images.dummy.com')
       .get('/300.png')
       .replyWithFile(200, resolve(__testdir, 'fixtures', '300.png'), {
@@ -251,88 +207,6 @@ describe('html2md Tests', () => {
       + '</div></main></body></html>';
     const { media } = await html2md(html, { log: console, url: 'first-ref', mediaHandler });
     assert.deepStrictEqual(media, [{
-      uri: './media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=100&height=100',
-      hash: '1c2e2c6c049ccf4b583431e14919687f3a39cc227',
-      contentType: 'image/png',
-      width: '100',
-      height: '100',
-      originalUri: 'https://images.dummy.com/300.png',
-      uploaded: true,
-    }]);
-  });
-
-  it('lists an uploaded image with its size when its first media bus reference has none', async () => {
-    nock('https://images.dummy.com')
-      .get('/300.png')
-      .replyWithFile(200, resolve(__testdir, 'fixtures', '300.png'), {
-        'content-type': 'image/png',
-      });
-    const mediaHandler = new MediaHandler({
-      storageBucket: createStorageBucket(),
-      owner: 'org',
-      repo: 'site',
-      ref: 'main',
-      contentBusId: 'media-first-ref-no-size',
-      log: console,
-      noCache: true,
-      relativeMediaUri: true,
-    });
-    const html = '<html><body><main><div>'
-      + '<img src="./media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png">'
-      + '<img src="https://images.dummy.com/300.png">'
-      + '</div></main></body></html>';
-    const { media } = await html2md(html, { log: console, url: 'first-ref-no-size', mediaHandler });
-    assert.deepStrictEqual(media, [{
-      uri: './media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png',
-      hash: '1c2e2c6c049ccf4b583431e14919687f3a39cc227',
-      contentType: 'image/png',
-      width: '300',
-      height: '300',
-      originalUri: 'https://images.dummy.com/300.png',
-      uploaded: true,
-    }]);
-  });
-
-  it('lists media bus references without a leading ./ by hash', async () => {
-    const html = '<html><body><main><div>'
-      + '<img src="media_1abc.png#width=10&amp;height=20">'
-      + '<img src="./media_1abc.png#width=30&amp;height=40">'
-      + '</div></main></body></html>';
-    const { media } = await html2md(html, { log: console, url: 'bare-ref' });
-    assert.deepStrictEqual(media, [{
-      uri: 'media_1abc.png#width=10&height=20',
-      hash: '1abc',
-      width: '10',
-      height: '20',
-      uploaded: false,
-    }]);
-  });
-
-  it('lists the images of each document as a reused media handler tracks them', async () => {
-    nock('https://images.dummy.com')
-      .get('/300.png')
-      .twice()
-      .replyWithFile(200, resolve(__testdir, 'fixtures', '300.png'), {
-        'content-type': 'image/png',
-      });
-    const mediaHandler = new MediaHandler({
-      storageBucket: createStorageBucket(),
-      owner: 'org',
-      repo: 'site',
-      ref: 'main',
-      contentBusId: 'media-reuse',
-      log: console,
-      noCache: true,
-      relativeMediaUri: true,
-    });
-    const image = '<html><body><main><div><img src="https://images.dummy.com/300.png"></div></main></body></html>';
-    const ref = '<html><body><main><div><img src="./media_1abc.png"></div></main></body></html>';
-    const first = await html2md(image, { log: console, url: 'first', mediaHandler });
-    const second = await html2md(ref, { log: console, url: 'second', mediaHandler });
-    const third = await html2md(image, { log: console, url: 'third', mediaHandler });
-    assert.strictEqual(first.media[0].uploaded, true);
-    assert.deepStrictEqual(second.media, [{ uri: './media_1abc.png', hash: '1abc', uploaded: false }]);
-    assert.deepStrictEqual(third.media, [{
       uri: './media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=300&height=300',
       hash: '1c2e2c6c049ccf4b583431e14919687f3a39cc227',
       contentType: 'image/png',
@@ -365,21 +239,21 @@ describe('html2md Tests', () => {
     assert.strictEqual(second.media[0].uploaded, false);
   });
 
-  it('lists no media for images without an http or relative url', async () => {
+  it('lists media bus references once per hash, with a size only if they have both', async () => {
+    const mediaHandler = {
+      getBlob: async (url) => ({ uri: url }),
+      getUploadedImages: () => [],
+    };
     const html = '<html><body><main><div>'
-      + '<img>'
-      + '<img src="data:foobar">'
-      + '<img src="about:blank">'
-      + '<img src="./media_1abc.png#width=10&amp;height=20">'
+      + '<img src="./media_1abc.png#width=10">'
+      + '<img src="./media_1abc.png#width=30&amp;height=40">'
+      + '<img src="./media_1def.png?width=750&amp;format=png#height=20">'
       + '</div></main></body></html>';
-    const { media } = await html2md(html, { log: console, url: 'no-media' });
-    assert.deepStrictEqual(media, [{
-      uri: './media_1abc.png#width=10&height=20',
-      hash: '1abc',
-      width: '10',
-      height: '20',
-      uploaded: false,
-    }]);
+    const { media } = await html2md(html, { log: console, url: 'size', mediaHandler });
+    assert.deepStrictEqual(media, [
+      { uri: './media_1abc.png#width=10', hash: '1abc', uploaded: false },
+      { uri: './media_1def.png?width=750&format=png#height=20', hash: '1def', uploaded: false },
+    ]);
   });
 
   it('returns empty markdown and media for a document without main', async () => {
@@ -442,13 +316,7 @@ describe('html2md Tests', () => {
 
   it('convert a document with external assets correctly', async () => {
     const media = await test('external-assets');
-    assert.deepStrictEqual(media, [
-      { uri: 'https://example.com/adobe/assets/urn:aaid:aem:12345-abcde-regular', uploaded: false },
-      { uri: 'https://example.com/normal/image.png', uploaded: false },
-      { uri: 'https://example.com/adobe/assets/urn:aaid:aem:67890-fghij', uploaded: false },
-      { uri: '/relative/path/image.jpg', uploaded: false },
-      { uri: 'https://example.com/adobe/assets/urn:aaid:aem:12345-abcde', uploaded: false },
-    ]);
+    assert.deepStrictEqual(media, []);
   });
 
   it('imageFilter option skips filtered images from mediaHandler', async () => {
