@@ -254,6 +254,20 @@ describe('html2md Tests', () => {
     ]);
   });
 
+  it('lists no media bus references without a hash', async () => {
+    const mediaHandler = {
+      getBlob: async (url) => ({ uri: url }),
+      getUploadedImages: () => [],
+    };
+    const html = '<html><body><main><div>'
+      + '<img src="./media_.png">'
+      + '<img src="./media_?format=png">'
+      + '<img src="./media_#width=10&amp;height=20">'
+      + '</div></main></body></html>';
+    const { media } = await html2md(html, { log: console, url: 'no-hash', mediaHandler });
+    assert.deepStrictEqual(media, []);
+  });
+
   it('returns empty markdown and media for a document without main', async () => {
     const html = '<html><body><div><img src="./media_1abc.png"></div></body></html>';
     const result = await html2md(html, { log: console, url: 'no-main' });
