@@ -354,7 +354,8 @@ export function imageFilterFromPrefixes(prefixes) {
  * @param {number} [opts.maxMetadataSize] - Optional maximum size of metadata fields.
  * @returns {Promise<{md: string, media: object[]}>} The resulting Markdown string and its media
  * bus images, once per hash: the images `mediaHandler.getUploadedImages()` returns, then the
- * `./media_` references of the Markdown the media handler doesn't track, as
+ * `./media_` references of the Markdown with a lowercase hex hash that the media handler doesn't
+ * track, as
  * `{ uri, hash, width, height, uploaded: false }` (`width` and `height` only if the url
  * fragment has both). Without a media handler, `media` has only the `./media_` references.
  */
