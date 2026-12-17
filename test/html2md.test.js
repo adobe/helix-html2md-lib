@@ -264,16 +264,12 @@ describe('html2md Tests', () => {
   });
 
   it('lists media bus references once per hash, with a size only if they have both', async () => {
-    const mediaHandler = {
-      getBlob: async (url) => ({ uri: url }),
-      getUploadedImages: () => [],
-    };
     const html = '<html><body><main><div>'
       + '<img src="./media_1abc.png#width=10">'
       + '<img src="./media_1abc.png#width=30&amp;height=40">'
       + '<img src="./media_1def.png?width=750&amp;format=png#height=20">'
       + '</div></main></body></html>';
-    const { media } = await html2md(html, { log: console, url: 'size', mediaHandler });
+    const { media } = await html2md(html, { log: console, url: 'size' });
     assert.deepStrictEqual(media, [
       { uri: './media_1abc.png#width=10', hash: '1abc', uploaded: false },
       { uri: './media_1def.png?width=750&format=png#height=20', hash: '1def', uploaded: false },
@@ -281,16 +277,12 @@ describe('html2md Tests', () => {
   });
 
   it('lists no media bus references without a hash', async () => {
-    const mediaHandler = {
-      getBlob: async (url) => ({ uri: url }),
-      getUploadedImages: () => [],
-    };
     const html = '<html><body><main><div>'
       + '<img src="./media_.png">'
       + '<img src="./media_?format=png">'
       + '<img src="./media_#width=10&amp;height=20">'
       + '</div></main></body></html>';
-    const { media } = await html2md(html, { log: console, url: 'no-hash', mediaHandler });
+    const { media } = await html2md(html, { log: console, url: 'no-hash' });
     assert.deepStrictEqual(media, []);
   });
 
