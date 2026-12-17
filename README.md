@@ -23,7 +23,7 @@ const { md, media } = await html2md(html, { log, url, mediaHandler });
 - the images `mediaHandler.getUploadedImages()` returns: `{ uri, hash, contentType, width, height, originalUri, uploaded }`. `uploaded` is `false` if the image was already in the media bus.
 - media bus references in `md` that the media handler doesn't track, like `./media_<hash>.png#width=800&height=600`: `{ uri, hash, width, height, uploaded: false }`. `width` and `height` are only set if the url fragment has both. `uri`, `width` and `height` come from the first reference of a hash.
 
-Without a `mediaHandler`, `media` is `[]`. A document without `<main>` returns `{ md: '', media: [] }`.
+Without a `mediaHandler`, `media` lists only the media bus references in `md`. A document without `<main>` returns `{ md: '', media: [] }`.
 
 ## Security
 

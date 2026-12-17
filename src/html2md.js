@@ -356,7 +356,7 @@ export function imageFilterFromPrefixes(prefixes) {
  * bus images, once per hash: the images `mediaHandler.getUploadedImages()` returns, then the
  * `./media_` references of the Markdown the media handler doesn't track, as
  * `{ uri, hash, width, height, uploaded: false }` (`width` and `height` only if the url
- * fragment has both). Without a media handler, `media` is empty.
+ * fragment has both). Without a media handler, `media` has only the `./media_` references.
  */
 export async function html2md(html, opts) {
   const { log, url, mediaHandler } = opts;
