@@ -1,6 +1,6 @@
 {
   "name": "@adobe/helix-html2md",
-  "version": "2.2.7",
+  "version": "2.2.8",
   "description": "Helix html2md library",
   "type": "module",
   "scripts": {
