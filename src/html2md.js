@@ -339,7 +339,7 @@ export function imageFilterFromPrefixes(prefixes) {
 }
 
 /**
- * Converts HTML content into Markdown.
+ * Converts HTML content into Markdown and lists its media bus images.
  *
  * @async
  * @param {string} html - The input HTML string to convert.
@@ -352,7 +352,12 @@ export function imageFilterFromPrefixes(prefixes) {
  * @param {number} [opts.maxImages] - Optional maximum number of images to process.
  * @param {boolean} [opts.unspreadLists] - Whether to unspread lists in the output markdown.
  * @param {number} [opts.maxMetadataSize] - Optional maximum size of metadata fields.
- * @returns {Promise<string>} The resulting Markdown string.
+ * @returns {Promise<{md: string, media: object[]}>} The resulting Markdown string and its media
+ * bus images, once per hash: the images `mediaHandler.getUploadedImages()` returns, then the
+ * `./media_` references of the Markdown with a lowercase hex hash that the media handler doesn't
+ * track, as
+ * `{ uri, hash, width, height, uploaded: false }` (`width` and `height` only if the url
+ * fragment has both). Without a media handler, `media` has only the `./media_` references.
  */
 export async function html2md(html, opts) {
   const { log, url, mediaHandler } = opts;
@@ -364,7 +369,7 @@ export async function html2md(html, opts) {
   const main = select('main', hast);
   if (!main) {
     log.info(`${url} contains no <main>`);
-    return '';
+    return { md: '', media: [] };
   }
 
   processIcons(main);
@@ -389,7 +394,7 @@ export async function html2md(html, opts) {
   if (!imageFilter && opts.externalImageUrlPrefixes) {
     imageFilter = imageFilterFromPrefixes(opts.externalImageUrlPrefixes);
   }
-  await processImages(log, mdast, mediaHandler, url, imageFilter, opts.maxImages);
+  const media = await processImages(log, mdast, mediaHandler, url, imageFilter, opts.maxImages);
   imageReferences(mdast);
   sanitizeHeading(mdast);
   sanitizeTextAndFormats(mdast);
@@ -419,5 +424,5 @@ export async function html2md(html, opts) {
 
   const t1 = Date.now();
   log.info(`converted ${url} in ${t1 - t0}ms`);
-  return md;
+  return { md, media };
 }

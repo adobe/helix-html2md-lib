@@ -25,6 +25,8 @@ export class TooManyImagesError extends Error {
  * @param {string} baseUrl
  * @param {function(string):boolean} imageFilter returns true if the image should be processed
  * @param maxImages
+ * @returns {Promise<object[]>} the media bus images of the tree: the images the media handler
+ * tracks, then the media bus references it doesn't track, once per hash
  */
 export async function processImages(
   log,
@@ -34,11 +36,9 @@ export async function processImages(
   imageFilter = () => true,
   maxImages = 200,
 ) {
-  if (!mediaHandler) {
-    return;
-  }
   // gather all image nodes
   const images = new Map();
+  const mediaBusRefs = [];
 
   const register = (node) => {
     const { url = '' } = node;
@@ -62,11 +62,13 @@ export async function processImages(
       // eslint-disable-next-line no-param-reassign
       node.imageIdx = imageIdx;
       imageIdx += 1;
-      if ((url.indexOf(':') < 0 || url.startsWith('/')) && !url.startsWith('./media_')) {
+      if (url.startsWith('./media_')) {
+        mediaBusRefs.push(url);
+      } else if (mediaHandler && (url.indexOf(':') < 0 || url.startsWith('/'))) {
         // eslint-disable-next-line no-param-reassign
         node.url = new URL(url, baseUrl).href;
         register(node);
-      } else if (/^https?:\/\//i.test(url)) {
+      } else if (mediaHandler && /^https?:\/\//i.test(url)) {
         register(node);
       }
     }
@@ -108,4 +110,16 @@ export async function processImages(
   if (errorImages.length > 0) {
     throw new ImageUploadError('One or more images failed uploading.', errorImages);
   }
+
+  const media = new Map(mediaHandler?.getUploadedImages().map((image) => [image.hash, image]));
+  for (const uri of mediaBusRefs) {
+    const [hash] = uri.slice('./media_'.length).split(/[.?#]/);
+    if (/^[0-9a-f]+$/.test(hash) && !media.has(hash)) {
+      const { width, height } = Object.fromEntries(new URLSearchParams(uri.split('#')[1]));
+      media.set(hash, {
+        uri, hash, ...(width && height && { width, height }), uploaded: false,
+      });
+    }
+  }
+  return Array.from(media.values());
 }

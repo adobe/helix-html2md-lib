@@ -14,7 +14,7 @@ import { html2md } from '../../src/html2md.js';
 
 async function run() {
   const input = await readFile(process.argv[2], 'utf-8');
-  const md = await html2md(input, {
+  const { md } = await html2md(input, {
     log: console,
     url: process.argv[2],
   });
