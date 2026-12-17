@@ -178,10 +178,33 @@ describe('html2md Tests', () => {
     ]);
   });
 
-  it('lists no media without a media handler', async () => {
+  it('lists media bus references without a media handler', async () => {
     const html = await readFile(resolve(__testdir, 'fixtures', 'media-bus.html'), 'utf-8');
     const { media } = await html2md(html, { log: console, url: 'media-bus' });
-    assert.deepStrictEqual(media, []);
+    assert.deepStrictEqual(media, [
+      {
+        uri: './media_1abc.jpg#width=800&height=600',
+        hash: '1abc',
+        width: '800',
+        height: '600',
+        uploaded: false,
+      },
+      { uri: './media_1def.png', hash: '1def', uploaded: false },
+      {
+        uri: './media_1cab.png#width=100&height=100',
+        hash: '1cab',
+        width: '100',
+        height: '100',
+        uploaded: false,
+      },
+      {
+        uri: './media_1bad.jpg#width=1200&height=630',
+        hash: '1bad',
+        width: '1200',
+        height: '630',
+        uploaded: false,
+      },
+    ]);
   });
 
   it('lists an uploaded image once, as the media handler tracks it', async () => {
