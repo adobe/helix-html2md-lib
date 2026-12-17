@@ -276,11 +276,14 @@ describe('html2md Tests', () => {
     ]);
   });
 
-  it('lists no media bus references without a hash', async () => {
+  it('lists no media bus references without a hex hash', async () => {
     const html = '<html><body><main><div>'
       + '<img src="./media_.png">'
       + '<img src="./media_?format=png">'
       + '<img src="./media_#width=10&amp;height=20">'
+      + '<img src="./media_1ABC.png">'
+      + '<img src="./media_1abc/../evil.png">'
+      + '<img src="./media_1abc%20def.png">'
       + '</div></main></body></html>';
     const { media } = await html2md(html, { log: console, url: 'no-hash' });
     assert.deepStrictEqual(media, []);
