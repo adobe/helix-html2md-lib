@@ -135,6 +135,7 @@ describe('html2md Tests', () => {
       log: console,
       noCache: true,
       relativeMediaUri: true,
+      allowInternalHosts: true,
     });
     // only the uploaded image counts toward maxImages
     const media = await test('media-bus', {
@@ -198,6 +199,7 @@ describe('html2md Tests', () => {
       log: console,
       noCache: true,
       relativeMediaUri: true,
+      allowInternalHosts: true,
     });
     const html = '<html><body><main><div>'
       + '<img src="./media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=100&amp;height=100">'
@@ -229,6 +231,7 @@ describe('html2md Tests', () => {
       contentBusId: 'media-cache',
       log: console,
       relativeMediaUri: true,
+      allowInternalHosts: true,
     };
     const html = '<html><body><main><div><img src="https://images.dummy.com/300.png"></div></main></body></html>';
     const first = await html2md(html, { log: console, url: 'first', mediaHandler: new MediaHandler(opts) });
