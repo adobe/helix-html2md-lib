@@ -93,7 +93,17 @@ function toGridTable(title, data) {
  */
 function assertValidJSON(str) {
   try {
-    return JSON.stringify(JSON.parse(str.trim()), null, 2).replaceAll('<', '\\u003c');
+    // A parse/stringify round trip can change large numeric identifiers.
+    // Keep the validated source in that case, including on older Node versions.
+    let preserveSource = false;
+    const source = str.trim();
+    const data = JSON.parse(source, (key, value) => {
+      if (typeof value === 'number' && Math.abs(value) > Number.MAX_SAFE_INTEGER) {
+        preserveSource = true;
+      }
+      return value;
+    });
+    return (preserveSource ? source : JSON.stringify(data, null, 2)).replaceAll('<', '\\u003c');
   } catch {
     throw new ConstraintsError('invalid json-ld');
   }
