@@ -41,7 +41,7 @@
     "@adobe/helix-shared-utils": "^3.1.0",
     "@adobe/micromark-extension-gridtables": "^2.0.5",
     "@adobe/remark-gridtables": "^3.0.23",
-    "hast-util-select": "^6.0.4",
+    "hast-util-select": "^7.0.0",
     "hast-util-to-mdast": "^10.1.2",
     "hast-util-to-string": "^3.0.1",
     "rehype-parse": "^9.0.1",
