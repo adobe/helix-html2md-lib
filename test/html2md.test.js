@@ -119,6 +119,23 @@ describe('html2md Tests', () => {
     await test('json-ld');
   });
 
+  ['9007199254740992', '9007199254740993', '-1234567890123456789', '"9007199254740993"'].forEach((id) => {
+    it(`preserves the JSON-LD identifier ${id} and its type`, async () => {
+      const html = `<head><script type="application/ld+json">{"id":${id}}</script></head><body><main><div><p>Example</p></div></main></body>`;
+      const markdown = await html2md(html, { log: console, url: 'json-ld' });
+      assert.ok(markdown.replace(/\s/g, '').includes(`{"id":${id}}`), markdown);
+    });
+  });
+
+  it('still escapes angle brackets when preserving large JSON-LD integers', async () => {
+    const html = '<head><script type="application/ld+json">{"id":9007199254740993,"name":"<example>"}</script></head><body><main><div><p>Example</p></div></main></body>';
+    const markdown = await html2md(html, { log: console, url: 'json-ld' });
+
+    assert.ok(markdown.includes('9007199254740993'));
+    assert.ok(markdown.includes('\\u003c'));
+    assert.ok(!markdown.includes('<example>'));
+  });
+
   it('keeps escaped angle brackets in JSON-LD metadata', async () => {
     const html = '<html><head><script type="application/ld+json">{"x":"\\u003c/script\\u003e"}</script></head><body><main><div><h1>Title</h1></div></main></body></html>';
     const markdown = await html2md(html, { log: console, url: 'json-ld' });
