@@ -13,18 +13,31 @@
 import assert from 'assert';
 import { readFile } from 'fs/promises';
 import { resolve } from 'path';
+import { MediaHandler } from '@adobe/helix-mediahandler';
 import { classNameToBlockType, html2md } from '../src/html2md.js';
 import { Nock } from './utils.js';
 
 async function test(spec, opts = {}) {
   const html = await readFile(resolve(__testdir, 'fixtures', `${spec}.html`), 'utf-8');
-  const actual = await html2md(html, {
+  const { md, media } = await html2md(html, {
     log: console,
     url: spec,
     ...opts,
   });
   const expected = await readFile(resolve(__testdir, 'fixtures', `${spec}.md`), 'utf-8');
-  assert.strictEqual(actual.trim(), expected.trim());
+  assert.strictEqual(md.trim(), expected.trim());
+  return media;
+}
+
+function createStorageBucket() {
+  const blobs = new Map();
+  return {
+    bucket: 'helix-media-bus',
+    head: async (key) => (blobs.has(key) ? { metadata: blobs.get(key) } : null),
+    put: async (key, data, contentType, meta) => {
+      blobs.set(key, meta);
+    },
+  };
 }
 
 describe('html2md Tests', () => {
@@ -96,11 +109,190 @@ describe('html2md Tests', () => {
         processedUrls.push(url);
         return { uri: url };
       },
+      getUploadedImages: () => [],
     };
-    await test('images', {
+    const media = await test('images', {
       mediaHandler,
       url: 'https://api.aem.live/org/sites/site/source/document.html',
     });
+    assert.deepStrictEqual(media, [
+      { uri: './media_12345.png', hash: '12345', uploaded: false },
+    ]);
+  });
+
+  it('convert a document with media bus images', async () => {
+    nock('https://images.dummy.com')
+      .get('/300.png')
+      .replyWithFile(200, resolve(__testdir, 'fixtures', '300.png'), {
+        'content-type': 'image/png',
+      });
+    const mediaHandler = new MediaHandler({
+      storageBucket: createStorageBucket(),
+      owner: 'org',
+      repo: 'site',
+      ref: 'main',
+      contentBusId: 'media-bus',
+      log: console,
+      noCache: true,
+      relativeMediaUri: true,
+      allowInternalHosts: true,
+    });
+    // only the uploaded image counts toward maxImages
+    const media = await test('media-bus', {
+      mediaHandler,
+      externalImageUrlPrefixes: ['https://main--site--org.aem.page/', 'https://example.com/adobe/assets/'],
+      maxImages: 1,
+    });
+    assert.deepStrictEqual(media, [
+      {
+        uri: './media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=300&height=300',
+        hash: '1c2e2c6c049ccf4b583431e14919687f3a39cc227',
+        contentType: 'image/png',
+        width: '300',
+        height: '300',
+        originalUri: 'https://images.dummy.com/300.png',
+        uploaded: true,
+      },
+      {
+        uri: './media_1abc.jpg#width=800&height=600',
+        hash: '1abc',
+        width: '800',
+        height: '600',
+        uploaded: false,
+      },
+      { uri: './media_1def.png', hash: '1def', uploaded: false },
+      {
+        uri: './media_1cab.png#width=100&height=100',
+        hash: '1cab',
+        width: '100',
+        height: '100',
+        uploaded: false,
+      },
+      {
+        uri: './media_1bad.jpg#width=1200&height=630',
+        hash: '1bad',
+        width: '1200',
+        height: '630',
+        uploaded: false,
+      },
+    ]);
+  });
+
+  it('lists media bus references without a media handler', async () => {
+    const html = await readFile(resolve(__testdir, 'fixtures', 'media-bus.html'), 'utf-8');
+    const { media } = await html2md(html, { log: console, url: 'media-bus' });
+    assert.deepStrictEqual(media, [
+      {
+        uri: './media_1abc.jpg#width=800&height=600',
+        hash: '1abc',
+        width: '800',
+        height: '600',
+        uploaded: false,
+      },
+      { uri: './media_1def.png', hash: '1def', uploaded: false },
+      {
+        uri: './media_1cab.png#width=100&height=100',
+        hash: '1cab',
+        width: '100',
+        height: '100',
+        uploaded: false,
+      },
+      {
+        uri: './media_1bad.jpg#width=1200&height=630',
+        hash: '1bad',
+        width: '1200',
+        height: '630',
+        uploaded: false,
+      },
+    ]);
+  });
+
+  it('lists an uploaded image once, as the media handler tracks it', async () => {
+    nock('https://images.dummy.com')
+      .get('/300.png')
+      .replyWithFile(200, resolve(__testdir, 'fixtures', '300.png'), {
+        'content-type': 'image/png',
+      });
+    const mediaHandler = new MediaHandler({
+      storageBucket: createStorageBucket(),
+      owner: 'org',
+      repo: 'site',
+      ref: 'main',
+      contentBusId: 'media-first-ref',
+      log: console,
+      noCache: true,
+      relativeMediaUri: true,
+      allowInternalHosts: true,
+    });
+    const html = '<html><body><main><div>'
+      + '<img src="./media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=100&amp;height=100">'
+      + '<img src="https://images.dummy.com/300.png">'
+      + '</div></main></body></html>';
+    const { media } = await html2md(html, { log: console, url: 'first-ref', mediaHandler });
+    assert.deepStrictEqual(media, [{
+      uri: './media_1c2e2c6c049ccf4b583431e14919687f3a39cc227.png#width=300&height=300',
+      hash: '1c2e2c6c049ccf4b583431e14919687f3a39cc227',
+      contentType: 'image/png',
+      width: '300',
+      height: '300',
+      originalUri: 'https://images.dummy.com/300.png',
+      uploaded: true,
+    }]);
+  });
+
+  it('lists images from the media handler cache as not uploaded', async () => {
+    nock('https://images.dummy.com')
+      .get('/300.png')
+      .replyWithFile(200, resolve(__testdir, 'fixtures', '300.png'), {
+        'content-type': 'image/png',
+      });
+    const opts = {
+      storageBucket: createStorageBucket(),
+      owner: 'org',
+      repo: 'site',
+      ref: 'main',
+      contentBusId: 'media-cache',
+      log: console,
+      relativeMediaUri: true,
+      allowInternalHosts: true,
+    };
+    const html = '<html><body><main><div><img src="https://images.dummy.com/300.png"></div></main></body></html>';
+    const first = await html2md(html, { log: console, url: 'first', mediaHandler: new MediaHandler(opts) });
+    const second = await html2md(html, { log: console, url: 'second', mediaHandler: new MediaHandler(opts) });
+    assert.strictEqual(first.media[0].uploaded, true);
+    assert.strictEqual(second.media[0].uploaded, false);
+  });
+
+  it('lists media bus references once per hash, with a size only if they have both', async () => {
+    const html = '<html><body><main><div>'
+      + '<img src="./media_1abc.png#width=10">'
+      + '<img src="./media_1abc.png#width=30&amp;height=40">'
+      + '<img src="./media_1def.png?width=750&amp;format=png#height=20">'
+      + '</div></main></body></html>';
+    const { media } = await html2md(html, { log: console, url: 'size' });
+    assert.deepStrictEqual(media, [
+      { uri: './media_1abc.png#width=10', hash: '1abc', uploaded: false },
+      { uri: './media_1def.png?width=750&format=png#height=20', hash: '1def', uploaded: false },
+    ]);
+  });
+
+  it('lists no media bus references without a hex hash', async () => {
+    const html = '<html><body><main><div>'
+      + '<img src="./media_.png">'
+      + '<img src="./media_?format=png">'
+      + '<img src="./media_#width=10&amp;height=20">'
+      + '<img src="./media_1ABC.png">'
+      + '<img src="./media_1abc/../evil.png">'
+      + '<img src="./media_1abc%20def.png">'
+      + '</div></main></body></html>';
+    const { media } = await html2md(html, { log: console, url: 'no-hash' });
+    assert.deepStrictEqual(media, []);
+  });
+
+  it('returns empty markdown and media for a document without main', async () => {
+    const html = '<html><body><div><img src="./media_1abc.png"></div></body></html>';
+    const result = await html2md(html, { log: console, url: 'no-main' });
+    assert.deepStrictEqual(result, { md: '', media: [] });
   });
 
   it('convert a document with underling, sub-, and superscript', async () => {
@@ -121,10 +313,10 @@ describe('html2md Tests', () => {
 
   it('keeps escaped angle brackets in JSON-LD metadata', async () => {
     const html = '<html><head><script type="application/ld+json">{"x":"\\u003c/script\\u003e"}</script></head><body><main><div><h1>Title</h1></div></main></body></html>';
-    const markdown = await html2md(html, { log: console, url: 'json-ld' });
+    const { md } = await html2md(html, { log: console, url: 'json-ld' });
 
-    assert.ok(markdown.includes('\\u003c'));
-    assert.ok(!markdown.includes('</script>'));
+    assert.ok(md.includes('\\u003c'));
+    assert.ok(!md.includes('</script>'));
   });
 
   it('convert a document with a large json-ld script tags correctly', async () => {
@@ -170,6 +362,7 @@ describe('html2md Tests', () => {
         processedUrls.push(url);
         return { uri: url };
       },
+      getUploadedImages: () => [],
     };
     await html2md(html, {
       log: console,
@@ -191,6 +384,7 @@ describe('html2md Tests', () => {
         processedUrls.push(url);
         return { uri: url };
       },
+      getUploadedImages: () => [],
     };
     await html2md(html, {
       log: console,
@@ -212,6 +406,7 @@ describe('html2md Tests', () => {
         processedUrls.push(url);
         return { uri: url };
       },
+      getUploadedImages: () => [],
     };
     await html2md(html, {
       log: console,

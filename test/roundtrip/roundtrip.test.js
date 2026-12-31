@@ -26,7 +26,7 @@ describe('Roundtrip tests', () => {
       spec += '-unspread';
     }
     const expected = await readFile(resolve(__testdir, 'roundtrip/roundtrip-fixtures', `${spec}.output.html`), 'utf-8');
-    const markdown = await html2md(input, { log: console, url: spec, ...opts });
+    const { md: markdown } = await html2md(input, { log: console, url: spec, ...opts });
     // eslint-disable-next-line no-console
     console.log(markdown);
     const output = await render(url, markdown);

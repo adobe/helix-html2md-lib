@@ -10,6 +10,21 @@
 [![LGTM Code Quality Grade: JavaScript](https://img.shields.io/lgtm/grade/javascript/g/adobe/helix-html2md-lib.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/adobe/helix-html2md-lib)
 [![semantic-release](https://img.shields.io/badge/%20%20%F0%9F%93%A6%F0%9F%9A%80-semantic--release-e10079.svg)](https://github.com/semantic-release/semantic-release)
 
+## Usage
+
+```js
+import { html2md } from '@adobe/helix-html2md';
+
+const { md, media } = await html2md(html, { log, url, mediaHandler });
+```
+
+`md` is the Markdown. `media` lists the media bus images of `md`, once per hash:
+
+- the images `mediaHandler.getUploadedImages()` returns: `{ uri, hash, contentType, width, height, originalUri, uploaded }`. `uploaded` is `false` if the image was already in the media bus.
+- media bus references in `md` that the media handler doesn't track, like `./media_<hash>.png#width=800&height=600`: `{ uri, hash, width, height, uploaded: false }`. `width` and `height` are only set if the url fragment has both. `uri`, `width` and `height` come from the first reference of a hash. References whose hash isn't lowercase hex, like `./media_.png`, are left out.
+
+Without a `mediaHandler`, `media` lists only the media bus references in `md`. A document without `<main>` returns `{ md: '', media: [] }`.
+
 ## Security
 
 URLs are sanitized during conversion. They are checked with the standard WHATWG `URL` parser, the same one browsers use. Unsafe URLs, and URLs the parser rejects as invalid, are replaced with `about:error`, the same marker used for images that fail to upload.
