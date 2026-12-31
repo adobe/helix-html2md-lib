@@ -205,6 +205,11 @@ function isBlockEmpty(block) {
     || (block.children.length === 1 && block.children[0].type === 'text' && block.children[0].value.trim() === '');
 }
 
+function isBlockPart(node) {
+  return node.tagName === 'div' || node.type === 'comment'
+    || (node.type === 'text' && !node.value.trim());
+}
+
 /**
  * Detects blocks and converts the divs to `block` tags, which are later converted to tables.
  * @param main
@@ -219,7 +224,12 @@ function createBlocks(main) {
     if (!className.length) {
       continue;
     }
-    // validate 'table structure'
+    // Validate both levels before changing any cells. Otherwise non-div
+    // content alongside a row or cell would disappear from the table.
+    if (!block.children.every(isBlockPart)
+      || block.children.some((row) => row.tagName === 'div' && !row.children.every(isBlockPart))) {
+      continue;
+    }
     const rows = [];
     let maxCols = 0;
     if (isBlockEmpty(block)) {
